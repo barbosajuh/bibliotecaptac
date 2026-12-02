@@ -1,122 +1,101 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import { books, genres } from '@/data/books';
+import { eventBus } from '@/lib/eventBus';
+import { Header } from '@/components/Header';
+import { FilterBar } from '@/components/FilterBar';
+import { BookGrid } from '@/components/BookGrid';
+import { LoanPanel } from '@/components/LoanPanel';
+import { ReservationForm } from '@/components/ReservationForm';
+import { ActivityPanel } from '@/components/ActivityPanel';
+import { Footer } from '@/components/Footer';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [selectedGenre, setSelectedGenre] = useState('Todos');
+  const [loanedIds, setLoanedIds] = useState([]);
+  const [isDark, setIsDark] = useState(false);
+
+  const filteredBooks =
+    selectedGenre === 'Todos'
+      ? books
+      : books.filter((book) => book.genre === selectedGenre);
+
+  const loanedBooks = books.filter((book) => loanedIds.includes(book.id));
+
+  const handleSelectGenre = (genre) => {
+    setSelectedGenre(genre);
+    eventBus.emit('activity', `Filtro aplicado: ${genre}`);
+  };
+
+  const handleBorrowBook = (bookId) => {
+    const targetBook = books.find((book) => book.id === bookId);
+    if (!targetBook || !targetBook.available) return;
+
+    setLoanedIds((prev) => {
+      if (prev.includes(bookId)) return prev;
+      return [...prev, bookId];
+    });
+
+    eventBus.emit('activity', `Livro emprestado: ${targetBook.title}`);
+  };
+
+  const handleReturnBook = (bookId) => {
+    const targetBook = books.find((book) => book.id === bookId);
+    setLoanedIds((prev) => prev.filter((id) => id !== bookId));
+
+    if (targetBook) {
+      eventBus.emit('activity', `Livro devolvido: ${targetBook.title}`);
+    }
+  };
+
+  const handleReserveSubmit = (email) => {
+    eventBus.emit('activity', `Reserva enviada por ${email}`);
+  };
+
+  const handleCheckComplete = (bookTitle, isAvailable) => {
+    const statusText = isAvailable ? 'disponível' : 'indisponível';
+    eventBus.emit('activity', `Consulta concluída: ${bookTitle} (${statusText})`);
+  };
+
+  const handleToggleTheme = () => {
+    setIsDark((prev) => !prev);
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className={isDark ? 'dark' : ''}>
+      <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+        <Header
+          loansCount={loanedBooks.length}
+          isDark={isDark}
+          onToggleTheme={handleToggleTheme}
+        />
 
-      <div className="ticks"></div>
+        <main id="catalogo" className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+          <FilterBar
+            genres={genres}
+            activeGenre={selectedGenre}
+            onSelectGenre={handleSelectGenre}
+          />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <div className="lg:col-span-2">
+              <BookGrid
+                books={filteredBooks}
+                loanedIds={loanedIds}
+                onBorrow={handleBorrowBook}
+                onCheckComplete={handleCheckComplete}
+              />
+            </div>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+            <aside id="atendimento" className="space-y-6">
+              <LoanPanel loanedBooks={loanedBooks} onReturn={handleReturnBook} />
+              <ReservationForm onReserve={handleReserveSubmit} />
+              <ActivityPanel />
+            </aside>
+          </div>
+        </main>
+
+        <Footer />
+      </div>
+    </div>
+  );
 }
-
-export default App
