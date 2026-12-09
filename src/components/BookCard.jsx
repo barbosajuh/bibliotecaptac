@@ -1,102 +1,119 @@
-import { useState } from 'react';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useState } from "react";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
-const genreBadgeColors = {
-  'Ficção Científica': 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200',
-  História: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
-  Programação: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
-  Filosofia: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200',
-  Fantasia: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
-};
+export function BookCard({
+  book,
+  isLoaned = false,
+  isReserved = false,
+  onBorrow,
+  onCheckComplete,
+}) {
+  const [checkStatus, setCheckStatus] = useState("idle"); // 'idle' | 'loading' | 'done'
+  const [imgError, setImgError] = useState(false);
 
-export function BookCard({ book, isLoaned, onBorrow, onCheckComplete }) {
-  const { id, title, author, genre, pages, available } = book;
+  const isCurrentlyAvailable = book.available && !isLoaned && !isReserved;
 
-  const [checkStatus, setCheckStatus] = useState('idle');
-  const [checkedAvailable, setCheckedAvailable] = useState(available);
+  function handleCheckAvailability() {
+    if (checkStatus === "loading") return;
+    setCheckStatus("loading");
 
-  const handleCheckAvailability = () => {
-    setCheckStatus('loading');
-
-    // Simula resposta assíncrona com Promise e setTimeout para consulta de disponibilidade
     new Promise((resolve) => {
       setTimeout(() => {
-        resolve(available);
+        resolve(isCurrentlyAvailable);
       }, 600);
-    }).then((resultAvailable) => {
-      setCheckedAvailable(resultAvailable);
-      setCheckStatus('done');
-      onCheckComplete?.(title, resultAvailable);
+    }).then((availableNow) => {
+      setCheckStatus("done");
+      if (onCheckComplete) {
+        onCheckComplete(book, availableNow);
+      }
     });
-  };
-
-  const badgeStyle =
-    genreBadgeColors[genre] ||
-    'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200';
+  }
 
   return (
-    <Card className="group flex flex-col justify-between bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 transition-shadow hover:shadow-md">
-      <CardHeader className="space-y-3">
-        <div
-          className={`h-24 rounded-md flex items-center justify-center text-2xl font-bold transition-transform duration-200 group-hover:scale-[1.03] ${badgeStyle}`}
-          aria-hidden="true"
-        >
-          {title.charAt(0)}
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <span className={`text-xs font-medium px-2 py-0.5 rounded ${badgeStyle}`}>
-            {genre}
-          </span>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            {`${pages} pág.`}
-          </span>
-        </div>
-
-        <div>
-          <CardTitle className="text-lg text-slate-900 dark:text-slate-100">
-            {title}
-          </CardTitle>
-          <p className="text-sm text-slate-600 dark:text-slate-400">{author}</p>
-        </div>
-      </CardHeader>
-
-      <CardContent className="space-y-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleCheckAvailability}
-          disabled={checkStatus === 'loading'}
-          className="w-full justify-start px-2 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-indigo-500"
-        >
-          {checkStatus === 'loading' ? 'Consultando...' : 'Consultar disponibilidade'}
-        </Button>
-
-        {checkStatus === 'done' && (
-          <p className="text-xs px-2 text-slate-700 dark:text-slate-300">
-            {checkedAvailable
-              ? 'Disponível para empréstimo'
-              : 'Indisponível no momento'}
-          </p>
+    <Card className="flex flex-col justify-between overflow-hidden">
+      <div>
+        {book.cover && !imgError ? (
+          <div className="w-full h-56 overflow-hidden bg-purple-100 dark:bg-purple-900/50 border-b border-purple-200/70 dark:border-purple-800/70">
+            <img
+              src={book.cover}
+              alt={`Capa do livro ${book.title}`}
+              onError={() => setImgError(true)}
+              className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+            />
+          </div>
+        ) : (
+          <div className="w-full h-56 flex items-center justify-center bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200 font-bold text-3xl">
+            {book.title.charAt(0)}
+          </div>
         )}
-      </CardContent>
 
-      <CardFooter>
-        {!available ? (
-          <Button type="button" disabled className="w-full">
-            Indisponível
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/70 dark:text-purple-200">
+              {book.genre}
+            </span>
+            <span className="text-xs text-purple-700/75 dark:text-purple-300/75">
+              {book.pages} págs.
+            </span>
+          </div>
+          <CardTitle className="text-lg leading-snug">{book.title}</CardTitle>
+          <p className="text-sm text-purple-700/80 dark:text-purple-300/80">
+            {book.author}
+          </p>
+        </CardHeader>
+
+        <CardContent className="pt-0 pb-3">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span
+              className={
+                !isCurrentlyAvailable
+                  ? "text-rose-600 dark:text-rose-400 font-medium"
+                  : "text-emerald-700 dark:text-emerald-400 font-medium"
+              }
+            >
+              {isReserved
+                ? "Reservado (Indisponível)"
+                : isLoaned
+                ? "Emprestado (Indisponível)"
+                : !book.available
+                ? "Indisponível"
+                : "Disponível"}
+            </span>
+
+            <button
+              type="button"
+              onClick={handleCheckAvailability}
+              className="text-purple-700 dark:text-purple-300 underline hover:text-purple-900 dark:hover:text-purple-100 cursor-pointer"
+            >
+              {checkStatus === "loading"
+                ? "Consultando..."
+                : checkStatus === "done"
+                ? "Disponibilidade conferida"
+                : "Consultar disponibilidade"}
+            </button>
+          </div>
+        </CardContent>
+      </div>
+
+      <CardFooter className="pt-2">
+        {isReserved ? (
+          <Button type="button" disabled className="w-full" variant="secondary">
+            Reservado
           </Button>
         ) : isLoaned ? (
-          <Button type="button" variant="secondary" disabled className="w-full">
+          <Button type="button" disabled className="w-full" variant="outline">
             Emprestado
+          </Button>
+        ) : !book.available ? (
+          <Button type="button" disabled className="w-full" variant="secondary">
+            Indisponível
           </Button>
         ) : (
           <Button
             type="button"
-            onClick={() => onBorrow(id)}
-            className="w-full hover:opacity-90 focus-visible:ring-2 focus-visible:ring-indigo-500"
+            onClick={() => onBorrow(book.id)}
+            className="w-full bg-purple-600 hover:bg-purple-700 text-white"
           >
             Emprestar
           </Button>

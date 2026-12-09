@@ -12,6 +12,7 @@ import { Footer } from "@/components/Footer";
 export function App() {
   const [selectedGenre, setSelectedGenre] = useState("Todos");
   const [loanedIds, setLoanedIds] = useState([]);
+  const [reservedIds, setReservedIds] = useState([]);
   const [isDark, setIsDark] = useState(false);
 
   const filteredBooks =
@@ -19,7 +20,8 @@ export function App() {
       ? books
       : books.filter((book) => book.genre === selectedGenre);
 
-  const loanedBooks = books.filter((book) => loanedIds.includes(book.id));
+  const activeIds = Array.from(new Set([...loanedIds, ...reservedIds]));
+  const loanedBooks = books.filter((book) => activeIds.includes(book.id));
 
   function handleSelectGenre(genre) {
     setSelectedGenre(genre);
@@ -28,7 +30,14 @@ export function App() {
 
   function handleBorrow(bookId) {
     const book = books.find((item) => item.id === bookId);
-    if (!book || !book.available || loanedIds.includes(bookId)) return;
+    if (
+      !book ||
+      !book.available ||
+      loanedIds.includes(bookId) ||
+      reservedIds.includes(bookId)
+    ) {
+      return;
+    }
 
     setLoanedIds((prev) => [...prev, bookId]);
     eventBus.emit("activity", `Empréstimo: "${book.title}"`);
@@ -37,6 +46,7 @@ export function App() {
   function handleReturn(bookId) {
     const book = books.find((item) => item.id === bookId);
     setLoanedIds((prev) => prev.filter((id) => id !== bookId));
+    setReservedIds((prev) => prev.filter((id) => id !== bookId));
     eventBus.emit(
       "activity",
       `Devolução: "${book ? book.title : `Livro #${bookId}`}"`
@@ -44,6 +54,10 @@ export function App() {
   }
 
   function handleReserve({ email, book }) {
+    if (!reservedIds.includes(book.id)) {
+      setReservedIds((prev) => [...prev, book.id]);
+    }
+
     const activeTitles = loanedBooks.map((item) => item.title);
     const extras =
       activeTitles.length > 0
@@ -97,13 +111,18 @@ export function App() {
             <BookGrid
               books={filteredBooks}
               loanedIds={loanedIds}
+              reservedIds={reservedIds}
               onBorrow={handleBorrow}
               onCheckComplete={handleCheckComplete}
             />
           </section>
 
           <aside id="atendimento" className="space-y-6">
-            <LoanPanel loanedBooks={loanedBooks} onReturn={handleReturn} />
+            <LoanPanel
+              loanedBooks={loanedBooks}
+              reservedIds={reservedIds}
+              onReturn={handleReturn}
+            />
             <ReservationForm books={books} onReserve={handleReserve} />
             <ActivityPanel />
           </aside>
