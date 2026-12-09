@@ -1,21 +1,20 @@
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 
 export function Header({ loansCount, isDark, onToggleTheme }) {
   return (
-    <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+    <header className="border-b border-purple-200 dark:border-purple-900/70 bg-white/90 dark:bg-purple-950/80 backdrop-blur">
       <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <span className="text-xl font-bold tracking-tight text-purple-900 dark:text-purple-200">
             Acervo Central
           </span>
-          {/* Texto de apoio oculto em telas pequenas conforme RF2 */}
-          <span className="hidden sm:inline text-sm text-slate-500 dark:text-slate-400">
+          <span className="hidden sm:inline text-sm text-purple-600/80 dark:text-purple-300/70">
             Catálogo e empréstimos digitais
           </span>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-sm font-medium px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+          <span className="text-sm font-medium px-3 py-1 rounded-full bg-purple-100 dark:bg-purple-900/80 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-700">
             {`Empréstimos (${loansCount})`}
           </span>
 
@@ -24,9 +23,9 @@ export function Header({ loansCount, isDark, onToggleTheme }) {
             variant="outline"
             size="sm"
             onClick={onToggleTheme}
-            className="focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="border-purple-300 text-purple-800 hover:bg-purple-100 dark:border-purple-700 dark:text-purple-200 dark:hover:bg-purple-900 focus-visible:ring-2 focus-visible:ring-purple-500"
           >
-            {isDark ? 'Tema claro' : 'Tema escuro'}
+            {isDark ? "Tema claro" : "Tema escuro"}
           </Button>
         </div>
       </div>
