@@ -1,97 +1,112 @@
-import { useState } from 'react';
-import { books, genres } from '@/data/books';
-import { eventBus } from '@/lib/eventBus';
-import { Header } from '@/components/Header';
-import { FilterBar } from '@/components/FilterBar';
-import { BookGrid } from '@/components/BookGrid';
-import { LoanPanel } from '@/components/LoanPanel';
-import { ReservationForm } from '@/components/ReservationForm';
-import { ActivityPanel } from '@/components/ActivityPanel';
-import { Footer } from '@/components/Footer';
+import { useState } from "react";
+import { books, genres } from "@/data/books";
+import { eventBus } from "@/lib/eventBus";
+import { Header } from "@/components/Header";
+import { FilterBar } from "@/components/FilterBar";
+import { BookGrid } from "@/components/BookGrid";
+import { LoanPanel } from "@/components/LoanPanel";
+import { ReservationForm } from "@/components/ReservationForm";
+import { ActivityPanel } from "@/components/ActivityPanel";
+import { Footer } from "@/components/Footer";
 
-export default function App() {
-  const [selectedGenre, setSelectedGenre] = useState('Todos');
+export function App() {
+  const [selectedGenre, setSelectedGenre] = useState("Todos");
   const [loanedIds, setLoanedIds] = useState([]);
   const [isDark, setIsDark] = useState(false);
 
   const filteredBooks =
-    selectedGenre === 'Todos'
+    selectedGenre === "Todos"
       ? books
       : books.filter((book) => book.genre === selectedGenre);
 
   const loanedBooks = books.filter((book) => loanedIds.includes(book.id));
 
-  const handleSelectGenre = (genre) => {
+  function handleSelectGenre(genre) {
     setSelectedGenre(genre);
-    eventBus.emit('activity', `Filtro aplicado: ${genre}`);
-  };
+    eventBus.emit("activity", `Filtro aplicado: ${genre}`);
+  }
 
-  const handleBorrowBook = (bookId) => {
-    const targetBook = books.find((book) => book.id === bookId);
-    if (!targetBook || !targetBook.available) return;
+  function handleBorrow(bookId) {
+    const book = books.find((item) => item.id === bookId);
+    if (!book || !book.available || loanedIds.includes(bookId)) return;
 
-    setLoanedIds((prev) => {
-      if (prev.includes(bookId)) return prev;
-      return [...prev, bookId];
-    });
+    setLoanedIds((prev) => [...prev, bookId]);
+    eventBus.emit("activity", `Empréstimo: "${book.title}"`);
+  }
 
-    eventBus.emit('activity', `Livro emprestado: ${targetBook.title}`);
-  };
-
-  const handleReturnBook = (bookId) => {
-    const targetBook = books.find((book) => book.id === bookId);
+  function handleReturn(bookId) {
+    const book = books.find((item) => item.id === bookId);
     setLoanedIds((prev) => prev.filter((id) => id !== bookId));
+    eventBus.emit(
+      "activity",
+      `Devolução: "${book ? book.title : `Livro #${bookId}`}"`
+    );
+  }
 
-    if (targetBook) {
-      eventBus.emit('activity', `Livro devolvido: ${targetBook.title}`);
-    }
-  };
+  function handleReserve({ email, book }) {
+    const activeTitles = loanedBooks.map((item) => item.title);
+    const extras =
+      activeTitles.length > 0
+        ? ` | Emprestados no momento: ${activeTitles.join(", ")}`
+        : "";
 
-  const handleReserveSubmit = (email) => {
-    eventBus.emit('activity', `Reserva enviada por ${email}`);
-  };
+    eventBus.emit(
+      "activity",
+      `Reserva: ${email} reservou "${book.title}"${extras}`
+    );
+  }
 
-  const handleCheckComplete = (bookTitle, isAvailable) => {
-    const statusText = isAvailable ? 'disponível' : 'indisponível';
-    eventBus.emit('activity', `Consulta concluída: ${bookTitle} (${statusText})`);
-  };
+  function handleCheckComplete(book, availableNow) {
+    eventBus.emit(
+      "activity",
+      `Consulta: "${book.title}" (${availableNow ? "Disponível" : "Indisponível"})`
+    );
+  }
 
-  const handleToggleTheme = () => {
-    setIsDark((prev) => !prev);
-  };
+  function handleToggleTheme() {
+    setIsDark((prev) => {
+      const next = !prev;
+      eventBus.emit("activity", `Tema alterado para ${next ? "escuro" : "claro"}`);
+      return next;
+    });
+  }
 
   return (
-    <div className={isDark ? 'dark' : ''}>
-      <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className={isDark ? "dark" : ""}>
+      <div className="min-h-screen flex flex-col bg-purple-50/60 dark:bg-[#0f071a] text-purple-950 dark:text-purple-50 transition-colors">
         <Header
           loansCount={loanedBooks.length}
           isDark={isDark}
           onToggleTheme={handleToggleTheme}
         />
 
-        <main id="catalogo" className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
-          <FilterBar
-            genres={genres}
-            activeGenre={selectedGenre}
-            onSelectGenre={handleSelectGenre}
-          />
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-            <div className="lg:col-span-2">
-              <BookGrid
-                books={filteredBooks}
-                loanedIds={loanedIds}
-                onBorrow={handleBorrowBook}
-                onCheckComplete={handleCheckComplete}
+        <main
+          id="catalogo"
+          className="flex-1 max-w-6xl w-full mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8"
+        >
+          <section className="lg:col-span-2 space-y-6">
+            <div className="space-y-3">
+              <h1 className="text-2xl font-bold tracking-tight">Catálogo de Livros</h1>
+              <FilterBar
+                genres={genres}
+                activeGenre={selectedGenre}
+                onSelectGenre={handleSelectGenre}
               />
             </div>
 
-            <aside id="atendimento" className="space-y-6">
-              <LoanPanel loanedBooks={loanedBooks} onReturn={handleReturnBook} />
-              <ReservationForm onReserve={handleReserveSubmit} />
-              <ActivityPanel />
-            </aside>
-          </div>
+            <BookGrid
+              books={filteredBooks}
+              loanedIds={loanedIds}
+              onBorrow={handleBorrow}
+              onCheckComplete={handleCheckComplete}
+            />
+          </section>
+
+          <aside id="atendimento" className="space-y-6">
+            <LoanPanel loanedBooks={loanedBooks} onReturn={handleReturn} />
+            <ReservationForm books={books} onReserve={handleReserve} />
+            <ActivityPanel />
+          </aside>
         </main>
 
         <Footer />
@@ -99,3 +114,5 @@ export default function App() {
     </div>
   );
 }
+
+export default App;

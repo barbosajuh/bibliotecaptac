@@ -1,90 +1,127 @@
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 function hasSimpleValidEmail(value) {
   const trimmed = value.trim();
-  const atIndex = trimmed.indexOf('@');
+  const atIndex = trimmed.indexOf("@");
   if (atIndex <= 0) return false;
-
-  const afterAt = trimmed.slice(atIndex + 1);
-  return afterAt.includes('.') && !afterAt.startsWith('.') && !afterAt.endsWith('.');
+  const domainPart = trimmed.slice(atIndex + 1);
+  return domainPart.includes(".") && !domainPart.endsWith(".");
 }
 
-export function ReservationForm({ onReserve }) {
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState('');
-  const [confirmation, setConfirmation] = useState('');
+export function ReservationForm({ books = [], onReserve }) {
+  const [email, setEmail] = useState("");
+  const [selectedBookId, setSelectedBookId] = useState("");
+  const [error, setError] = useState("");
+  const [submittedMessage, setSubmittedMessage] = useState("");
 
-  const handleSubmit = (event) => {
+  function handleSubmit(event) {
     event.preventDefault();
+    const cleanEmail = email.trim();
 
-    if (!hasSimpleValidEmail(email)) {
-      setError('Digite seu e-mail para continuar.');
-      setConfirmation('');
+    if (!hasSimpleValidEmail(cleanEmail)) {
+      setError("Informe um e-mail válido para solicitar a reserva.");
+      setSubmittedMessage("");
       return;
     }
 
-    const cleanEmail = email.trim();
-    setError('');
-    setConfirmation(`Reserva registrada para ${cleanEmail}.`);
-    setEmail('');
-    onReserve?.(cleanEmail);
-  };
-
-  const handleChange = (event) => {
-    const nextValue = event.target.value;
-    setEmail(nextValue);
-    if (error) {
-      setError('');
+    if (!selectedBookId) {
+      setError("Selecione qual livro você deseja reservar.");
+      setSubmittedMessage("");
+      return;
     }
-  };
+
+    const chosenBook = books.find((b) => String(b.id) === String(selectedBookId));
+    if (!chosenBook) {
+      setError("Livro selecionado inválido.");
+      setSubmittedMessage("");
+      return;
+    }
+
+    setError("");
+    setSubmittedMessage(
+      `Reserva registrada para ${cleanEmail} — livro "${chosenBook.title}".`
+    );
+    setEmail("");
+    setSelectedBookId("");
+
+    if (onReserve) {
+      onReserve({ email: cleanEmail, book: chosenBook });
+    }
+  }
 
   return (
-    <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-      <CardHeader>
-        <CardTitle className="text-base text-slate-900 dark:text-slate-100">
-          Reserva por e-mail
-        </CardTitle>
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg">Reservar livro por e-mail</CardTitle>
       </CardHeader>
-
       <CardContent>
-        <form onSubmit={handleSubmit} noValidate className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-3" noValidate>
           <div className="space-y-1">
             <label
-              htmlFor="reservation-email"
-              className="text-xs font-medium text-slate-700 dark:text-slate-300"
+              htmlFor="reserve-email"
+              className="text-sm font-medium text-purple-900 dark:text-purple-200"
             >
-              E-mail do leitor
+              Seu e-mail
             </label>
             <Input
-              id="reservation-email"
+              id="reserve-email"
               type="email"
+              placeholder="voce@exemplo.com"
               value={email}
-              onChange={handleChange}
-              placeholder="leitor@exemplo.com"
-              className="focus-visible:ring-2 focus-visible:ring-indigo-500"
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError("");
+                if (submittedMessage) setSubmittedMessage("");
+              }}
             />
           </div>
 
+          <div className="space-y-1">
+            <label
+              htmlFor="reserve-book"
+              className="text-sm font-medium text-purple-900 dark:text-purple-200"
+            >
+              Qual livro deseja reservar?
+            </label>
+            <select
+              id="reserve-book"
+              value={selectedBookId}
+              onChange={(e) => {
+                setSelectedBookId(e.target.value);
+                if (error) setError("");
+                if (submittedMessage) setSubmittedMessage("");
+              }}
+              className="flex h-9 w-full rounded-md border border-purple-300 bg-white/80 px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 dark:border-purple-700 dark:bg-purple-950/60 dark:text-purple-100"
+            >
+              <option value="">Selecione um livro...</option>
+              {books.map((book) => (
+                <option key={book.id} value={book.id}>
+                  {book.title} ({book.author})
+                </option>
+              ))}
+            </select>
+          </div>
+
           {error && (
-            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+            <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
               {error}
             </p>
           )}
 
-          {confirmation && (
+          {submittedMessage && (
             <p className="text-xs text-emerald-700 dark:text-emerald-400">
-              {confirmation}
+              {submittedMessage}
             </p>
           )}
 
           <Button
             type="submit"
-            className="w-full hover:opacity-90 focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="w-full bg-purple-600 hover:bg-purple-700 text-white"
           >
-            Solicitar reserva
+            Confirmar reserva
           </Button>
         </form>
       </CardContent>
